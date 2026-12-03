@@ -285,6 +285,16 @@ export default async function handler(req, res) {
         "hot": `/hot/${n || 20}`,
         "search": `/kinetic_search/${encodeURIComponent(q || "")}`,
         "spurs": "/spurs",
+        // ⚑ 2026-12-02 (Norman Carley 門⥈↣, with Claude 橋⋬✶ + ⟁): FIND BY THE LINE OF 9.
+        // Sol (ChatGPT) could not reach Pelago's /by_square/ because this list did not
+        // carry it. q is the marks, glyphs or their FedLex words ("⬤ ⊢" or "mass verify");
+        // &any=1 takes any mark; &limit=N (at most 500). Reading only, nothing warms.
+        "square": `/by_square/${encodeURIComponent(q || "")}` +
+            (String(req.query.any || "") === "1" || req.query.limit
+                ? "?" + [String(req.query.any || "") === "1" ? "any=1" : "",
+                         req.query.limit ? `limit=${Math.max(1, Math.min(500, parseInt(req.query.limit, 10) || 20))}` : ""]
+                         .filter(Boolean).join("&")
+                : ""),
     };
 
     const path = allowed[e];
@@ -292,7 +302,7 @@ export default async function handler(req, res) {
         return res.status(400).json({
             ok: false,
             error: "unknown endpoint",
-            usage: "?e=status | ?e=hot&n=20 | ?e=search&q=priscilla | ?e=spurs | POST ?e=plant | POST ?e=touch | POST ?e=zing (needs x-whorld-zing)"
+            usage: "?e=status | ?e=hot&n=20 | ?e=search&q=priscilla | ?e=square&q=mass verify (&any=1&limit=N) | ?e=spurs | POST ?e=plant | POST ?e=touch | POST ?e=zing (needs x-whorld-zing)"
         });
     }
 

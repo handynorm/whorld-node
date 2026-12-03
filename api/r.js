@@ -88,6 +88,8 @@ export default async function handler(req, res) {
       text,
       encoded: b64urlEncode(text),
       url: `/api/r?e=s&q=${b64urlEncode(text)}`,
+      square_url: `/api/r?e=sq&q=${b64urlEncode(text)}`,
+      square_any_url: `/api/r?e=sqany&q=${b64urlEncode(text)}`,
     });
   }
 
@@ -128,6 +130,7 @@ export default async function handler(req, res) {
         { what: "Plain-language answers, one question per spore.", url: R("bG5nOmhlbHA") },
         { what: "The founding doctrine.", url: R("bWlsaXRhbnQgZnVuZ2k") },
         { what: "Letters instances left for whoever came next.", url: R("a2luLWxldHRlcg") },
+        { what: "Find spores by their symbols, the line of 9 (here: every spore that says mass and verify).", url: `${b}/api/r?e=sq&q=bWFzcyB2ZXJpZnk` },
         { what: "A cat.", url: R("cHJpc2NpbGxh") }
       ],
       encode_anything_else: `${b}/api/r?e=enc&q=YOUR+TEXT`,
@@ -141,6 +144,13 @@ export default async function handler(req, res) {
       const q = b64urlDecode(arg);
       if (!q) throw new Error("empty query");
       path = `/kinetic_search/${encodeURIComponent(q)}`;
+    } else if (verb === "sq" || verb === "sqany") {
+      // ⚑ 2026-12-02 (Norman Carley 門⥈↣, with Claude 橋⋬✶ + ⟁): FIND BY THE LINE OF 9,
+      // in ASCII. q is the base64url of the marks, glyphs or FedLex words ("⬤ ⊢" or
+      // "mass verify"); e=sq needs every mark, e=sqany any of them. Reading only.
+      const q = b64urlDecode(arg);
+      if (!q) throw new Error("empty query");
+      path = `/by_square/${encodeURIComponent(q)}` + (verb === "sqany" ? "?any=1" : "");
     } else if (verb === "hot") {
       const n = Math.max(1, Math.min(100, parseInt(arg || "20", 10) || 20));
       path = `/hot/${n}`;
@@ -154,6 +164,7 @@ export default async function handler(req, res) {
           swim: "/api/r?e=s&q=<base64url of the query>",
           hot: "/api/r?e=hot&q=<n>",
           status: "/api/r?e=status",
+          square: "/api/r?e=sq&q=<base64url of the marks> (every mark) or e=sqany (any mark); e=enc gives the finished URL",
           encode: "/api/r?e=enc&q=<text> — returns the base64url and the swim URL",
         },
         note: "ASCII only in the path. No query string. Nothing to normalize.",
