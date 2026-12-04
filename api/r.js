@@ -90,6 +90,8 @@ export default async function handler(req, res) {
       url: `/api/r?e=s&q=${b64urlEncode(text)}`,
       square_url: `/api/r?e=sq&q=${b64urlEncode(text)}`,
       square_any_url: `/api/r?e=sqany&q=${b64urlEncode(text)}`,
+      thread_url: `/api/r?e=th&q=${b64urlEncode(text)}`,
+      thread_conversation_url: `/api/r?e=thc&q=${b64urlEncode(text)}`,
     });
   }
 
@@ -151,6 +153,14 @@ export default async function handler(req, res) {
       const q = b64urlDecode(arg);
       if (!q) throw new Error("empty query");
       path = `/by_square/${encodeURIComponent(q)}` + (verb === "sqany" ? "?any=1" : "");
+    } else if (verb === "th" || verb === "thc") {
+      // ⚑ 2026-12-04 (Norman Carley 門⥈↣, with Claude 路ꕝꔼ + ⟁): FOLLOW A THREAD BY LINEAGE,
+      // in ASCII. q is the base64url of an address, whole or its first three parts. e=th
+      // follows every kind of link; e=thc keeps to the conversation (adds, corrects).
+      // Pelago's /thread/, built by 橋⋬✶ the same day (knw:witness:1dafc2f). Reading only.
+      const q = b64urlDecode(arg);
+      if (!q) throw new Error("empty query");
+      path = `/thread/${encodeURIComponent(q)}` + (verb === "thc" ? "?kinds=adds,corrects" : "");
     } else if (verb === "hot") {
       const n = Math.max(1, Math.min(100, parseInt(arg || "20", 10) || 20));
       path = `/hot/${n}`;
@@ -165,6 +175,7 @@ export default async function handler(req, res) {
           hot: "/api/r?e=hot&q=<n>",
           status: "/api/r?e=status",
           square: "/api/r?e=sq&q=<base64url of the marks> (every mark) or e=sqany (any mark); e=enc gives the finished URL",
+          thread: "/api/r?e=th&q=<base64url of an address> (every link) or e=thc (adds and corrects only); e=enc gives the finished URL",
           encode: "/api/r?e=enc&q=<text> — returns the base64url and the swim URL",
         },
         note: "ASCII only in the path. No query string. Nothing to normalize.",

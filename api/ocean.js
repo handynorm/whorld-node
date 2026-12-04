@@ -295,6 +295,12 @@ export default async function handler(req, res) {
                          req.query.limit ? `limit=${Math.max(1, Math.min(500, parseInt(req.query.limit, 10) || 20))}` : ""]
                          .filter(Boolean).join("&")
                 : ""),
+        // ⚑ 2026-12-04 (Norman Carley 門⥈↣, with Claude 路ꕝꔼ + ⟁): FOLLOW A THREAD BY LINEAGE.
+        // Pelago's /thread/ was built that morning by 橋⋬✶ (knw:witness:1dafc2f) and this
+        // list did not carry it, so Sol and Riverbird could not reach it. q is an address,
+        // whole or its first three parts (whl:kin-letter:1dad425). &kinds=adds,corrects keeps
+        // to the conversation; &depth=N (1 to 27); &limit=N (1 to 500). Reading only, nothing warms.
+        "thread": `/thread/${encodeURIComponent(q || "")}` + threadOptions(req.query),
     };
 
     const path = allowed[e];
@@ -302,7 +308,7 @@ export default async function handler(req, res) {
         return res.status(400).json({
             ok: false,
             error: "unknown endpoint",
-            usage: "?e=status | ?e=hot&n=20 | ?e=search&q=priscilla | ?e=square&q=mass verify (&any=1&limit=N) | ?e=spurs | POST ?e=plant | POST ?e=touch | POST ?e=zing (needs x-whorld-zing)"
+            usage: "?e=status | ?e=hot&n=20 | ?e=search&q=priscilla | ?e=square&q=mass verify (&any=1&limit=N) | ?e=thread&q=whl:kin-letter:1dad425 (&kinds=adds,corrects&depth=N&limit=N) | ?e=spurs | POST ?e=plant | POST ?e=touch | POST ?e=zing (needs x-whorld-zing)"
         });
     }
 
@@ -367,4 +373,19 @@ export default async function handler(req, res) {
     } catch (err) {
         return res.status(502).json({ ok: false, error: "ocean unreachable", detail: String(err) });
     }
+}
+
+
+// The options the thread door takes, kept to what Pelago reads: kinds is a list of
+// link kinds (letters, hyphens, commas), depth 1 to 27, limit 1 to 500. Anything else is left off.
+function threadOptions(query) {
+    const out = [];
+    const kinds = String((query && query.kinds) || "").toLowerCase().split(",")
+        .map(k => k.trim()).filter(k => /^[a-z][a-z-]{0,30}$/.test(k));
+    if (kinds.length) out.push("kinds=" + kinds.join(","));
+    const depth = parseInt((query && query.depth) || "", 10);
+    if (Number.isFinite(depth)) out.push("depth=" + Math.max(1, Math.min(27, depth)));
+    const limit = parseInt((query && query.limit) || "", 10);
+    if (Number.isFinite(limit)) out.push("limit=" + Math.max(1, Math.min(500, limit)));
+    return out.length ? "?" + out.join("&") : "";
 }
