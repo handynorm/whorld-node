@@ -5,8 +5,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
+  // 2026-12-03 (路ꕝꔼ + ⟁): "!AUTH ||" added. Before, if the key was ever missing on
+  // the server, a caller who sent no header matched it (nothing equals nothing)
+  // and the door opened. Now a missing key means shut.
   const AUTH = process.env.WHORLD_BOUNCE_SECRET;
-  if (req.headers["x-whorld-auth"] !== AUTH) {
+  if (!AUTH || req.headers["x-whorld-auth"] !== AUTH) {
     return res.status(401).json({ error: "unauthorized" });
   }
 
