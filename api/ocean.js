@@ -231,13 +231,23 @@ export default async function handler(req, res) {
         // ⚑ CARBON AUTHORITY TRAVELS AS A SECRET. This is the only thing this
         // door decides. If the request carries it, the call may claim carbon
         // and Pelago will mint the +0.03. If not, it is a visit.
-        // The secret is the word `zing` today — Norman's knowing choice. See
-        // the KNOWN WEAKNESS note in ocean_zing_patch.py. Raise it before this
-        // system has public attention: a crawler guessing a dictionary word
-        // and warming ten thousand spores is the coupling pump from outside.
-        const ZING_SECRET = process.env.ZING_SECRET || "zing";
+        // The secret was the word `zing` until a real one was set on the live
+        // site (ZING_SECRET, Production, read 2026-12-06: knw:witness:1ddb374).
+        // ⚑ 2026-12-06 (Norman Carley 門⥈↣, with Claude 路ꕝꔼ + ⟁): NO FALLBACK.
+        // Only carbon makes heat, and this door speaks for carbon. If the secret
+        // is missing from this deployment, the door refuses a zing and says why.
+        // It never falls back to a word anyone could guess. A plain visit
+        // (e=touch) is untouched: it adds no heat.
+        const ZING_SECRET = process.env.ZING_SECRET || "";
+        if (e === "zing" && !ZING_SECRET) {
+            return res.status(503).json({
+                ok: false,
+                error: "this door has no zing secret set, so it warms nothing",
+                hint: "set ZING_SECRET on this deployment; the door will not accept a default word"
+            });
+        }
         const offered = req.headers["x-whorld-zing"] || body.zing || "";
-        const carbon = (e === "zing") && offered === ZING_SECRET;
+        const carbon = (e === "zing") && offered !== "" && offered === ZING_SECRET;
 
         if (e === "zing" && !carbon) {
             return res.status(403).json({
