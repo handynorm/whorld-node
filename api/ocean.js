@@ -15,6 +15,18 @@ const WHORLD_SECRET = process.env.WHORLD_BOUNCE_SECRET || "";
 // sha256 of a recalled tool only matches when that line is kept (2026-10-31).
 // Norman Carley (門⥈↣), with Claude (ꔣ⊱⟐ + ⟁).
 const CONTAINER_HEAD = "SPORE CONTAINER v0.1";
+// ⚑ 2026-12-10 (Norman Carley 門⥈↣, with Claude 路ꕝꔼ + ⟁). A PUBLIC ANSWER NAMES NO NETWORK ADDRESS.
+// Each row says where it came from in "source". Pelago writes "local" for its own
+// rows and the address it asked for a Pi's rows. Seen 2026-12-10: a public swim
+// showed a Pi's private address on 198 of 200 rows. A reader needs to know that a
+// Pi answered, not how to reach it. "local" stays. Anything that reads as an
+// address becomes "pi". The door does not know which Pi; Pelago would have to say.
+function publicSource(row) {
+    if (!row || typeof row !== "object" || typeof row.source !== "string") return row;
+    if (/:\/\/|\d+\.\d+\.\d+\.\d+|\.ts\.net|:\d{2,5}\b/.test(row.source)) return { ...row, source: "pi" };
+    return row;
+}
+
 const CONTAINER_END = '"spec":"spore-container-v0.1"}';
 
 function splitSpore(row) {
@@ -371,7 +383,7 @@ export default async function handler(req, res) {
         // seal is computed over content, so a seal check never sends lean.
         if (data && Array.isArray(data.data)) {
             const lean = String(req.query.lean || "") === "1";
-            data.data = data.data.map(splitSpore).map(row => {
+            data.data = data.data.map(splitSpore).map(publicSource).map(row => {
                 if (!lean || !row || typeof row.content !== "string" || typeof row.body !== "string") return row;
                 const { content, ...rest } = row;
                 return rest;
