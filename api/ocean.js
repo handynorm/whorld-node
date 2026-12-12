@@ -21,6 +21,17 @@ const CONTAINER_HEAD = "SPORE CONTAINER v0.1";
 // showed a Pi's private address on 198 of 200 rows. A reader needs to know that a
 // Pi answered, not how to reach it. "local" stays. Anything that reads as an
 // address becomes "pi". The door does not know which Pi; Pelago would have to say.
+// ⚑ 2026-12-12 (Norman Carley 門⥈↣, with Claude 路ꕝꔼ + ⟁). THE SAME RULE FOR THE NOTE ABOUT THE PIS.
+// The fix of 2026-12-10 cleaned each row and missed the engine's own note, "pis". Seen
+// 2026-12-12 on a swim by time: private addresses in "pis.left_out". The count and the
+// reason stay; anything that reads as an address becomes "a pi".
+const ADDRESS_LIKE = /(?:[a-z][a-z0-9+.-]*:\/\/)?(?:\d+\.\d+\.\d+\.\d+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net)(?::\d{2,5})?/gi;
+function noAddresses(v) {
+    if (typeof v === "string") return v.replace(ADDRESS_LIKE, "a pi");
+    if (Array.isArray(v)) return v.map(noAddresses);
+    if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = noAddresses(v[k]); return o; }
+    return v;
+}
 function publicSource(row) {
     if (!row || typeof row !== "object" || typeof row.source !== "string") return row;
     if (/:\/\/|\d+\.\d+\.\d+\.\d+|\.ts\.net|:\d{2,5}\b/.test(row.source)) return { ...row, source: "pi" };
@@ -390,6 +401,9 @@ export default async function handler(req, res) {
             });
             if (lean) data.content_omitted = true;
         }
+        // ⚑ 2026-12-12 (Norman Carley 門⥈↣, with Claude 路ꕝꔼ + ⟁): the engine's note "pis" names
+        // each Pi it asked and left out by the address it was asked at. Same rule as the rows.
+        if (data && typeof data === "object" && data.pis !== undefined) data.pis = noAddresses(data.pis);
 
         return res.status(200).json(data);
     } catch (err) {
